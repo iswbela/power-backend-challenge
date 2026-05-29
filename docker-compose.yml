@@ -1,0 +1,103 @@
+version: "3.9"
+
+services:
+
+  # ─────────────────────────────────────────────
+  # Banco de dados – CRM
+  # ─────────────────────────────────────────────
+  crm-db:
+    image: mysql:8.0
+    container_name: crm-db
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: crm_db
+      MYSQL_USER: crm_user
+      MYSQL_PASSWORD: crm_pass
+    ports:
+      - "3306:3306"
+    volumes:
+      - crm_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-proot"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - power-net
+
+  # ─────────────────────────────────────────────
+  # Banco de dados – SIGN
+  # ─────────────────────────────────────────────
+  sign-db:
+    image: mysql:8.0
+    container_name: sign-db
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: sign_db
+      MYSQL_USER: sign_user
+      MYSQL_PASSWORD: sign_pass
+    ports:
+      - "3307:3306"
+    volumes:
+      - sign_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-proot"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - power-net
+
+  # ─────────────────────────────────────────────
+  # CRM Service
+  # ─────────────────────────────────────────────
+  crm-service:
+    build:
+      context: .
+      dockerfile: crm-service/Dockerfile
+    container_name: crm-service
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://crm-db:3306/crm_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      SPRING_DATASOURCE_USERNAME: crm_user
+      SPRING_DATASOURCE_PASSWORD: crm_pass
+      SIGN_SERVICE_BASE_URL: http://sign-service:8081
+    depends_on:
+      crm-db:
+        condition: service_healthy
+    networks:
+      - power-net
+
+  # ─────────────────────────────────────────────
+  # SIGN Service
+  # ─────────────────────────────────────────────
+  sign-service:
+    build:
+      context: .
+      dockerfile: sign-service/Dockerfile
+    container_name: sign-service
+    restart: unless-stopped
+    ports:
+      - "8081:8081"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://sign-db:3306/sign_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      SPRING_DATASOURCE_USERNAME: sign_user
+      SPRING_DATASOURCE_PASSWORD: sign_pass
+      CRM_SERVICE_BASE_URL: http://crm-service:8080
+    depends_on:
+      sign-db:
+        condition: service_healthy
+    networks:
+      - power-net
+
+volumes:
+  crm_data:
+  sign_data:
+
+networks:
+  power-net:
+    driver: bridge
