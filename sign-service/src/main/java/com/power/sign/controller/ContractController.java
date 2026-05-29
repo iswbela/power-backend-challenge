@@ -4,6 +4,9 @@ import com.power.sign.controller.dto.*;
 import com.power.sign.mapper.ContractMapper;
 import com.power.sign.service.ContractService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.enums.ParameterIn;
+import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -29,8 +32,11 @@ public class ContractController {
 
     @GetMapping
     @Operation(summary = "Listar contratos", description = "Retorna todos os contratos com paginação")
+    @Parameter(name = "page", description = "Número da página (0-based)", in = ParameterIn.QUERY, schema = @Schema(type = "integer", defaultValue = "0"))
+    @Parameter(name = "size", description = "Tamanho da página", in = ParameterIn.QUERY, schema = @Schema(type = "integer", defaultValue = "20"))
+    @Parameter(name = "sort", description = "Ordenação: campo,direção (ex: createdAt,desc)", in = ParameterIn.QUERY, schema = @Schema(type = "string", example = "createdAt,desc"))
     public ResponseEntity<Page<ContractResponse>> listAll(
-            @PageableDefault(size = 20, sort = "createdAt") Pageable pageable) {
+            @Parameter(hidden = true) @PageableDefault(size = 20, sort = "createdAt") Pageable pageable) {
         return ResponseEntity.ok(contractService.findAll(pageable).map(contractMapper::toResponse));
     }
 

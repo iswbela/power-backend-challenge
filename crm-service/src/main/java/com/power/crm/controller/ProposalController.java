@@ -7,6 +7,8 @@ import com.power.crm.mapper.ProposalMapper;
 import com.power.crm.service.ProposalService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.enums.ParameterIn;
+import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -32,10 +34,13 @@ public class ProposalController {
 
     @GetMapping
     @Operation(summary = "Listar propostas", description = "Retorna todas as propostas com paginação. Filtre por status e/ou email do cliente.")
+    @Parameter(name = "page", description = "Número da página (0-based)", in = ParameterIn.QUERY, schema = @Schema(type = "integer", defaultValue = "0"))
+    @Parameter(name = "size", description = "Tamanho da página", in = ParameterIn.QUERY, schema = @Schema(type = "integer", defaultValue = "20"))
+    @Parameter(name = "sort", description = "Ordenação: campo,direção (ex: createdAt,desc)", in = ParameterIn.QUERY, schema = @Schema(type = "string", example = "createdAt,desc"))
     public ResponseEntity<Page<ProposalResponse>> listAll(
             @Parameter(description = "Filtrar por status") @RequestParam(required = false) ProposalStatus status,
             @Parameter(description = "Filtrar por email do cliente") @RequestParam(required = false) String customerEmail,
-            @PageableDefault(size = 20, sort = "createdAt") Pageable pageable) {
+            @Parameter(hidden = true) @PageableDefault(size = 20, sort = "createdAt") Pageable pageable) {
 
         Page<ProposalResponse> result;
 
